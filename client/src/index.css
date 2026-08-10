@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply min-h-screen bg-base-200 text-base-content antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    @apply transition duration-200;
+  }
+}
+
+@layer components {
+  .page-card {
+    @apply rounded-2xl border border-base-300 bg-base-100 shadow-sm;
+  }
+
+  .ticket-grid {
+    @apply grid gap-4 xl:grid-cols-2;
+  }
+}
