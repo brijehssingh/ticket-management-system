@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, ShieldCheck, TicketCheck, Wrench } from "lucide-react";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { getErrorMessage, roleHome } from "../constants";
 import { useAuth } from "../context/AuthContext";
 
@@ -145,6 +145,14 @@ export default function LoginPage() {
 
           <p className="mt-5 text-center text-xs text-base-content/50">
             Demo passwords are filled automatically when you choose a role.
+          </p>
+
+          <div className="divider my-6 text-xs text-base-content/40">NEW CUSTOMER?</div>
+          <p className="text-center text-sm text-base-content/65">
+            Do not have an account?{" "}
+            <Link to="/register" className="font-bold text-primary hover:underline">
+              Create an account
+            </Link>
           </p>
         </div>
       </section>

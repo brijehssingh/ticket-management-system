@@ -1,12 +1,12 @@
 # TicketFlow - MERN Ticket Management System
 
-TicketFlow is a simple role-based support ticket application built for the take-home task. It uses React, DaisyUI, Express, MongoDB, JWT authentication, and server-side permission checks.
+TicketFlow is a simple role-based support ticket application built for the take-home task. It uses React, DaisyUI, Express, MongoDB, JWT authentication, public user registration, and server-side permission checks.
 
 ## What each role can do
 
 | Role | Permissions |
 | --- | --- |
-| User | Create tickets and view only their own tickets |
+| User | Register, log in, create tickets and view only their own tickets |
 | Admin | View all tickets and assign or reassign engineers |
 | Engineer | View only assigned tickets and update their status |
 
@@ -99,6 +99,7 @@ Open [http://localhost:5173](http://localhost:5173). The API runs at [http://loc
 
 | Method | Route | Allowed role | Purpose |
 | --- | --- | --- | --- |
+| POST | `/api/auth/register` | Public | Create a new User account and receive JWT |
 | POST | `/api/auth/login` | Public | Login and receive JWT |
 | GET | `/api/auth/me` | Logged in | Read the current account |
 | POST | `/api/tickets` | User | Create a ticket |
@@ -112,6 +113,8 @@ Open [http://localhost:5173](http://localhost:5173). The API runs at [http://loc
 ## Important backend security checks
 
 - The role is read from the logged-in database account, not from frontend input.
+- Public registration always saves `role: "user"`; browser input cannot create Admin or Engineer accounts.
+- Passwords are hashed with bcrypt before MongoDB stores them.
 - A user ID for `createdBy` comes from the JWT. A user cannot create a ticket for someone else.
 - The user ticket query always filters with `createdBy: req.user._id`.
 - Only an admin route can assign or reassign.

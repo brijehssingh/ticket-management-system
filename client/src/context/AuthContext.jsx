@@ -14,14 +14,22 @@ function readSavedUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readSavedUser);
 
+  function saveAuthentication(data) {
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+    setUser(data.user);
+
+    return data.user;
+  }
+
   async function login(email, password) {
     const response = await api.post("/auth/login", { email, password });
+    return saveAuthentication(response.data);
+  }
 
-    localStorage.setItem("token", response.data.token);
-    localStorage.setItem("user", JSON.stringify(response.data.user));
-    setUser(response.data.user);
-
-    return response.data.user;
+  async function register(name, email, password) {
+    const response = await api.post("/auth/register", { name, email, password });
+    return saveAuthentication(response.data);
   }
 
   function logout() {
@@ -31,7 +39,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
