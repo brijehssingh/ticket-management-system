@@ -1,14 +1,16 @@
 # TicketFlow - MERN Ticket Management System
 
-TicketFlow is a simple role-based support ticket application built for the take-home task. It uses React, DaisyUI, Express, MongoDB, JWT authentication, public user registration, and server-side permission checks.
+TicketFlow is a polished role-based support ticket application built for the take-home task. It uses React, DaisyUI, Express, MongoDB, JWT authentication, public user registration, ticket priorities, and server-side permission checks.
 
 ## What each role can do
 
 | Role | Permissions |
 | --- | --- |
-| User | Register, log in, create tickets and view only their own tickets |
-| Admin | View all tickets and assign or reassign engineers |
-| Engineer | View only assigned tickets and update their status |
+| User | Register, log in, create prioritized tickets, search/filter requests, view details and status history |
+| Admin | View and filter all tickets, review team workload, and assign or reassign engineers |
+| Engineer | View and filter only assigned tickets, review customer details, and make valid status updates |
+
+All three dashboards include a responsive role sidebar, KPI cards, mobile-friendly ticket lists, desktop tables, relative timestamps, priority badges, and a slide-over ticket details panel.
 
 ## Ticket workflow
 

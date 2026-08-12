@@ -1,18 +1,34 @@
-import { CircleCheckBig, Clock3, ListFilter, Ticket, UserRoundCog, UsersRound } from "lucide-react";
+import {
+  CircleCheckBig,
+  CircleDot,
+  Clock3,
+  LayoutDashboard,
+  PauseCircle,
+  Ticket,
+  UserRoundCog,
+  UsersRound,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import api from "../api";
 import DashboardLayout from "../components/DashboardLayout";
 import StatCard from "../components/StatCard";
-import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorAlert, LoadingState } from "../components/States";
-import TicketHistory from "../components/TicketHistory";
-import { formatDate, getErrorMessage, statusLabels, statusOptions } from "../constants";
+import TicketDetailsDrawer from "../components/TicketDetailsDrawer";
+import TicketTable from "../components/TicketTable";
+import TicketToolbar from "../components/TicketToolbar";
+import { getErrorMessage } from "../constants";
 
 export default function AdminDashboard() {
   const [tickets, setTickets] = useState([]);
   const [engineers, setEngineers] = useState([]);
   const [selectedEngineers, setSelectedEngineers] = useState({});
-  const [filter, setFilter] = useState("all");
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [activeView, setActiveView] = useState("dashboard");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [engineerFilter, setEngineerFilter] = useState("all");
+  const [sort, setSort] = useState("latest");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
   const [error, setError] = useState("");
@@ -24,15 +40,14 @@ export default function AdminDashboard() {
         api.get("/tickets/all"),
         api.get("/users/engineers"),
       ]);
-
       setTickets(ticketsResponse.data);
       setEngineers(engineersResponse.data);
 
-      const currentAssignments = {};
+      const assignments = {};
       ticketsResponse.data.forEach((ticket) => {
-        currentAssignments[ticket._id] = ticket.assignedTo?._id || "";
+        assignments[ticket._id] = ticket.assignedTo?._id || "";
       });
-      setSelectedEngineers(currentAssignments);
+      setSelectedEngineers(assignments);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -45,15 +60,30 @@ export default function AdminDashboard() {
   }, []);
 
   const filteredTickets = useMemo(() => {
-    if (filter === "all") return tickets;
-    return tickets.filter((ticket) => ticket.status === filter);
-  }, [tickets, filter]);
+    const search = query.trim().toLowerCase();
 
-  const pendingCount = tickets.filter((ticket) => ticket.status === "pending").length;
-  const activeCount = tickets.filter((ticket) =>
-    ["in_progress", "on_hold"].includes(ticket.status),
-  ).length;
-  const resolvedCount = tickets.filter((ticket) => ticket.status === "resolved").length;
+    return tickets
+      .filter((ticket) => {
+        const searchableText = `${ticket.title} ${ticket._id} ${ticket.createdBy?.name || ""} ${ticket.createdBy?.email || ""}`.toLowerCase();
+        const matchesStatus = statusFilter === "all" || ticket.status === statusFilter;
+        const matchesPriority = priorityFilter === "all" || (ticket.priority || "medium") === priorityFilter;
+        const matchesEngineer = engineerFilter === "all"
+          || (engineerFilter === "unassigned" && !ticket.assignedTo)
+          || ticket.assignedTo?._id === engineerFilter;
+        return (!search || searchableText.includes(search)) && matchesStatus && matchesPriority && matchesEngineer;
+      })
+      .sort((first, second) => {
+        const difference = new Date(second.updatedAt) - new Date(first.updatedAt);
+        return sort === "latest" ? difference : -difference;
+      });
+  }, [tickets, query, statusFilter, priorityFilter, engineerFilter, sort]);
+
+  const counts = {
+    unassigned: tickets.filter((ticket) => ticket.status === "unassigned").length,
+    progress: tickets.filter((ticket) => ["pending", "in_progress"].includes(ticket.status)).length,
+    hold: tickets.filter((ticket) => ticket.status === "on_hold").length,
+    resolved: tickets.filter((ticket) => ticket.status === "resolved").length,
+  };
 
   async function assignEngineer(ticketId) {
     const engineerId = selectedEngineers[ticketId];
@@ -66,9 +96,8 @@ export default function AdminDashboard() {
       setSavingId(ticketId);
       setError("");
       const response = await api.patch(`/tickets/${ticketId}/assign`, { engineerId });
-      setTickets((currentTickets) =>
-        currentTickets.map((ticket) => (ticket._id === ticketId ? response.data : ticket)),
-      );
+      setTickets((currentTickets) => currentTickets.map((ticket) => ticket._id === ticketId ? response.data : ticket));
+      setSelectedTicket(response.data);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -76,131 +105,135 @@ export default function AdminDashboard() {
     }
   }
 
+  const navigation = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "tickets", label: "All Tickets", icon: Ticket, count: tickets.length },
+    { id: "engineers", label: "Engineers", icon: UsersRound, count: engineers.length },
+  ];
+
+  const pageCopy = {
+    dashboard: ["Admin Dashboard", "A clear view of support volume, ownership, and progress."],
+    tickets: ["All Tickets", "View, filter, and assign every ticket raised in the system."],
+    engineers: ["Support Engineers", "Review your team and their current ticket workload."],
+  };
+
   return (
     <DashboardLayout
-      title="Admin dashboard"
-      subtitle="See every ticket and assign the right engineer."
+      title={pageCopy[activeView][0]}
+      subtitle={pageCopy[activeView][1]}
+      navigation={navigation}
+      activeItem={activeView}
+      onNavigate={setActiveView}
+      notificationCount={counts.unassigned}
+      onNotificationClick={() => {
+        setActiveView("tickets");
+        setEngineerFilter("unassigned");
+      }}
     >
       <ErrorAlert message={error} onClose={() => setError("")} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="All tickets" value={tickets.length} icon={Ticket} />
-        <StatCard
-          label="Pending"
-          value={pendingCount}
-          icon={Clock3}
-          color="bg-warning/15 text-warning"
-        />
-        <StatCard
-          label="Being handled"
-          value={activeCount}
-          icon={UsersRound}
-          color="bg-info/15 text-info"
-        />
-        <StatCard
-          label="Resolved"
-          value={resolvedCount}
-          icon={CircleCheckBig}
-          color="bg-success/15 text-success"
-        />
-      </div>
+      {activeView !== "engineers" && (
+        <>
+          <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <StatCard label="Total Tickets" value={tickets.length} icon={Ticket} color="bg-violet-50 text-violet-600" />
+            <StatCard label="Unassigned" value={counts.unassigned} icon={CircleDot} color="bg-amber-50 text-amber-600" />
+            <StatCard label="Being Handled" value={counts.progress} icon={Clock3} color="bg-blue-50 text-blue-600" />
+            <StatCard label="On Hold" value={counts.hold} icon={PauseCircle} color="bg-sky-50 text-sky-600" />
+            <StatCard label="Resolved" value={counts.resolved} icon={CircleCheckBig} color="bg-emerald-50 text-emerald-600" />
+          </div>
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold">All support tickets</h2>
-          <p className="text-sm text-base-content/55">Assignment immediately changes status to pending.</p>
-        </div>
-
-        <label className="input input-bordered flex items-center gap-2 bg-base-100">
-          <ListFilter size={17} className="text-base-content/50" />
-          <select
-            className="grow bg-transparent text-sm outline-none"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          >
-            <option value="all">All statuses</option>
-            {statusOptions.map((status) => (
-              <option key={status} value={status}>
-                {statusLabels[status]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {loading ? (
-        <LoadingState />
-      ) : filteredTickets.length === 0 ? (
-        <EmptyState
-          title={tickets.length ? "No matching tickets" : "No tickets created"}
-          text={tickets.length ? "Try a different status filter." : "User tickets will appear here."}
-        />
-      ) : (
-        <div className="ticket-grid">
-          {filteredTickets.map((ticket) => (
-            <article key={ticket._id} className="page-card p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={ticket.status} />
-                  <span className="text-xs text-base-content/45">#{ticket._id.slice(-6)}</span>
-                </div>
-                <span className="text-xs text-base-content/50">{formatDate(ticket.createdAt)}</span>
-              </div>
-
-              <h3 className="mt-4 text-lg font-bold">{ticket.title}</h3>
-              <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-base-content/70">
-                {ticket.description}
-              </p>
-
-              <div className="mt-4 rounded-xl bg-base-200 p-3 text-sm">
-                <p className="text-xs font-semibold uppercase tracking-wider text-base-content/45">Raised by</p>
-                <p className="mt-1 font-semibold">{ticket.createdBy?.name}</p>
-                <p className="text-xs text-base-content/55">{ticket.createdBy?.email}</p>
-              </div>
-
-              <div className="mt-4 border-t border-base-300 pt-4">
-                <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                  <UserRoundCog size={17} className="text-primary" />
-                  {ticket.assignedTo ? "Reassign engineer" : "Assign engineer"}
-                </label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
-                    className="select select-bordered min-w-0 flex-1"
-                    value={selectedEngineers[ticket._id] || ""}
-                    disabled={ticket.status === "resolved"}
-                    onChange={(event) =>
-                      setSelectedEngineers({
-                        ...selectedEngineers,
-                        [ticket._id]: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="">Select an engineer</option>
-                    {engineers.map((engineer) => (
-                      <option key={engineer._id} value={engineer._id}>
-                        {engineer.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="btn btn-primary"
-                    disabled={ticket.status === "resolved" || savingId === ticket._id}
-                    onClick={() => assignEngineer(ticket._id)}
-                  >
-                    {savingId === ticket._id && <span className="loading loading-spinner loading-sm" />}
-                    {ticket.assignedTo ? "Reassign" : "Assign"}
-                  </button>
-                </div>
-                {ticket.status === "resolved" && (
-                  <p className="mt-2 text-xs text-success">Resolved tickets are final.</p>
-                )}
-              </div>
-
-              <TicketHistory history={ticket.statusHistory} />
-            </article>
-          ))}
-        </div>
+          <section className="page-card overflow-hidden">
+            <TicketToolbar
+              query={query}
+              onQueryChange={setQuery}
+              status={statusFilter}
+              onStatusChange={setStatusFilter}
+              priority={priorityFilter}
+              onPriorityChange={setPriorityFilter}
+              sort={sort}
+              onSortChange={setSort}
+              extraFilter={(
+                <select className="filter-select" value={engineerFilter} onChange={(event) => setEngineerFilter(event.target.value)}>
+                  <option value="all">All engineers</option>
+                  <option value="unassigned">Unassigned</option>
+                  {engineers.map((engineer) => <option key={engineer._id} value={engineer._id}>{engineer.name}</option>)}
+                </select>
+              )}
+            />
+            {loading ? (
+              <LoadingState />
+            ) : filteredTickets.length === 0 ? (
+              <EmptyState title={tickets.length ? "No matching tickets" : "No tickets created"} text={tickets.length ? "Try changing your search or filters." : "User tickets will appear here."} />
+            ) : (
+              <TicketTable tickets={filteredTickets} role="admin" onSelect={setSelectedTicket} />
+            )}
+          </section>
+        </>
       )}
+
+      {activeView === "engineers" && (
+        <>
+          <div className="mb-6 grid gap-3 sm:grid-cols-3">
+            <StatCard label="Engineers" value={engineers.length} icon={UsersRound} color="bg-violet-50 text-violet-600" />
+            <StatCard label="Assigned Tickets" value={tickets.filter((ticket) => ticket.assignedTo).length} icon={UserRoundCog} color="bg-blue-50 text-blue-600" />
+            <StatCard label="Unassigned Tickets" value={counts.unassigned} icon={CircleDot} color="bg-amber-50 text-amber-600" />
+          </div>
+          {loading ? (
+            <LoadingState text="Loading engineers..." />
+          ) : engineers.length === 0 ? (
+            <EmptyState title="No engineers found" text="Create an engineer account to begin assigning tickets." />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {engineers.map((engineer) => {
+                const assigned = tickets.filter((ticket) => ticket.assignedTo?._id === engineer._id);
+                const active = assigned.filter((ticket) => ticket.status !== "resolved").length;
+                return (
+                  <article key={engineer._id} className="page-card p-5">
+                    <div className="flex items-center gap-4">
+                      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-lg font-bold text-white">{engineer.name.charAt(0).toUpperCase()}</div>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-slate-900">{engineer.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{engineer.email}</p>
+                      </div>
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+                      <div><p className="detail-label">Assigned</p><p className="mt-1 text-xl font-bold text-slate-900">{assigned.length}</p></div>
+                      <div><p className="detail-label">Active</p><p className="mt-1 text-xl font-bold text-slate-900">{active}</p></div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      <TicketDetailsDrawer ticket={selectedTicket} onClose={() => setSelectedTicket(null)}>
+        {selectedTicket && (
+          <>
+            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-800">
+              <UserRoundCog size={17} className="text-violet-600" />
+              {selectedTicket.assignedTo ? "Reassign engineer" : "Assign engineer"}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select
+                className="select select-bordered min-w-0 flex-1 rounded-xl bg-white"
+                value={selectedEngineers[selectedTicket._id] || ""}
+                disabled={selectedTicket.status === "resolved"}
+                onChange={(event) => setSelectedEngineers({ ...selectedEngineers, [selectedTicket._id]: event.target.value })}
+              >
+                <option value="">Select an engineer</option>
+                {engineers.map((engineer) => <option key={engineer._id} value={engineer._id}>{engineer.name}</option>)}
+              </select>
+              <button className="btn btn-primary rounded-xl" disabled={selectedTicket.status === "resolved" || savingId === selectedTicket._id} onClick={() => assignEngineer(selectedTicket._id)}>
+                {savingId === selectedTicket._id && <span className="loading loading-spinner loading-sm" />}
+                {selectedTicket.assignedTo ? "Reassign" : "Assign"}
+              </button>
+            </div>
+            {selectedTicket.status === "resolved" && <p className="mt-2 text-xs font-semibold text-emerald-600">Resolved tickets are final and cannot be reassigned.</p>}
+          </>
+        )}
+      </TicketDetailsDrawer>
     </DashboardLayout>
   );
 }

@@ -56,6 +56,11 @@ const ticketSchema = new mongoose.Schema(
       enum: ["unassigned", "pending", "in_progress", "on_hold", "resolved"],
       default: "unassigned",
     },
+    priority: {
+      type: String,
+      enum: ["low", "medium", "high"],
+      default: "medium",
+    },
     statusHistory: {
       type: [historySchema],
       default: [],

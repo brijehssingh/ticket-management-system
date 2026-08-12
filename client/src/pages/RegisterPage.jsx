@@ -46,8 +46,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden bg-primary p-12 text-primary-content lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-2">
+      <section className="hidden bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary-content/15">
             <TicketCheck size={24} />
@@ -79,7 +79,7 @@ export default function RegisterPage() {
       </section>
 
       <section className="flex items-center justify-center p-5 sm:p-10">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
           <div className="mb-7">
             <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
               <UserPlus size={24} />
@@ -96,7 +96,7 @@ export default function RegisterPage() {
               <input
                 type="text"
                 name="name"
-                className="input input-bordered w-full focus:input-primary"
+                className="input input-bordered w-full rounded-xl focus:input-primary"
                 placeholder="Enter your name"
                 minLength={2}
                 maxLength={60}
@@ -111,7 +111,7 @@ export default function RegisterPage() {
               <input
                 type="email"
                 name="email"
-                className="input input-bordered w-full focus:input-primary"
+                className="input input-bordered w-full rounded-xl focus:input-primary"
                 placeholder="you@example.com"
                 value={form.email}
                 onChange={updateField}
@@ -125,7 +125,7 @@ export default function RegisterPage() {
                 <input
                   type="password"
                   name="password"
-                  className="input input-bordered w-full focus:input-primary"
+                  className="input input-bordered w-full rounded-xl focus:input-primary"
                   placeholder="Minimum 6 characters"
                   minLength={6}
                   value={form.password}
@@ -139,7 +139,7 @@ export default function RegisterPage() {
                 <input
                   type="password"
                   name="confirmPassword"
-                  className="input input-bordered w-full focus:input-primary"
+                  className="input input-bordered w-full rounded-xl focus:input-primary"
                   placeholder="Repeat password"
                   minLength={6}
                   value={form.confirmPassword}
@@ -149,7 +149,7 @@ export default function RegisterPage() {
               </label>
             </div>
 
-            <button className="btn btn-primary w-full" disabled={loading}>
+            <button className="btn btn-primary w-full rounded-xl shadow-lg shadow-blue-200" disabled={loading}>
               {loading ? <span className="loading loading-spinner loading-sm" /> : <UserPlus size={18} />}
               {loading ? "Creating account..." : "Create account"}
               {!loading && <ArrowRight size={18} />}

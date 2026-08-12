@@ -57,8 +57,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden bg-primary p-12 text-primary-content lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-2">
+      <section className="hidden bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary-content/15">
             <TicketCheck size={24} />
@@ -82,7 +82,7 @@ export default function LoginPage() {
       </section>
 
       <section className="flex items-center justify-center p-5 sm:p-10">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
           <div className="mb-8 lg:hidden">
             <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-content">
               <TicketCheck size={24} />
@@ -102,7 +102,7 @@ export default function LoginPage() {
                 <button
                   key={account.label}
                   type="button"
-                  className={`btn h-auto flex-col gap-2 py-3 ${selected ? "btn-primary" : "btn-outline"}`}
+                  className={`btn h-auto flex-col gap-2 rounded-xl py-3 ${selected ? "btn-primary" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50"}`}
                   onClick={() => chooseAccount(account)}
                 >
                   <Icon size={18} />
@@ -119,7 +119,7 @@ export default function LoginPage() {
               <span className="label-text mb-2 font-semibold">Email</span>
               <input
                 type="email"
-                className="input input-bordered w-full focus:input-primary"
+                className="input input-bordered w-full rounded-xl focus:input-primary"
                 value={form.email}
                 onChange={(event) => setForm({ ...form, email: event.target.value })}
                 required
@@ -130,14 +130,14 @@ export default function LoginPage() {
               <span className="label-text mb-2 font-semibold">Password</span>
               <input
                 type="password"
-                className="input input-bordered w-full focus:input-primary"
+                className="input input-bordered w-full rounded-xl focus:input-primary"
                 value={form.password}
                 onChange={(event) => setForm({ ...form, password: event.target.value })}
                 required
               />
             </label>
 
-            <button className="btn btn-primary w-full" disabled={loading}>
+            <button className="btn btn-primary w-full rounded-xl shadow-lg shadow-blue-200" disabled={loading}>
               {loading ? <span className="loading loading-spinner loading-sm" /> : "Login"}
               {!loading && <ArrowRight size={18} />}
             </button>

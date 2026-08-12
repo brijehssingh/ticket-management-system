@@ -1,6 +1,7 @@
 import Ticket from "../models/Ticket.js";
 import User from "../models/User.js";
 import { canChangeStatus } from "../utils/statusFlow.js";
+import { isValidPriority } from "../utils/ticketValidation.js";
 
 const ticketDetails = [
   { path: "createdBy", select: "name email" },
@@ -10,10 +11,14 @@ const ticketDetails = [
 
 export async function createTicket(req, res, next) {
   try {
-    const { title, description } = req.body;
+    const { title, description, priority = "medium" } = req.body;
 
     if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({ message: "Title and description are required" });
+    }
+
+    if (!isValidPriority(priority)) {
+      return res.status(400).json({ message: "Please select a valid priority" });
     }
 
     // createdBy always comes from the JWT. We never trust a user-provided ID.
@@ -21,6 +26,7 @@ export async function createTicket(req, res, next) {
       title: title.trim(),
       description: description.trim(),
       createdBy: req.user._id,
+      priority,
       status: "unassigned",
       statusHistory: [
         {
