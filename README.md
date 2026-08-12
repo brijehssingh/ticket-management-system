@@ -12,6 +12,12 @@ TicketFlow is a polished role-based support ticket application built for the tak
 
 All three dashboards include a responsive role sidebar, KPI cards, mobile-friendly ticket lists, desktop tables, relative timestamps, priority badges, and a slide-over ticket details panel.
 
+Additional dashboard tools stay deliberately simple and data-driven:
+
+- Users get ticket-history notifications and can open the related ticket directly.
+- Admins get a customer directory, engineer workload cards, live status/priority reports, safe CSV export, and browser-saved dashboard preferences.
+- Engineers get assigned-ticket notifications and a concise knowledge base for workflow and priority guidance.
+
 ## Ticket workflow
 
 ```text
@@ -107,6 +113,7 @@ Open [http://localhost:5173](http://localhost:5173). The API runs at [http://loc
 | POST | `/api/tickets` | User | Create a ticket |
 | GET | `/api/tickets/my` | User | Get own tickets |
 | GET | `/api/tickets/all` | Admin | Get every ticket |
+| GET | `/api/users` | Admin | Get user accounts without passwords |
 | GET | `/api/users/engineers` | Admin | Get engineer accounts |
 | PATCH | `/api/tickets/:id/assign` | Admin | Assign or reassign engineer |
 | GET | `/api/tickets/assigned` | Engineer | Get assigned tickets |

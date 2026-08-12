@@ -6,6 +6,7 @@ import {
   Plus,
   Send,
   Ticket,
+  Bell,
   UserRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +17,8 @@ import { EmptyState, ErrorAlert, LoadingState } from "../components/States";
 import TicketDetailsDrawer from "../components/TicketDetailsDrawer";
 import TicketTable from "../components/TicketTable";
 import TicketToolbar from "../components/TicketToolbar";
-import { priorityLabels, priorityOptions, getErrorMessage } from "../constants";
+import StatusBadge from "../components/StatusBadge";
+import { priorityLabels, priorityOptions, getErrorMessage, formatRelativeDate } from "../constants";
 import { useAuth } from "../context/AuthContext";
 
 const emptyForm = { title: "", description: "", priority: "medium" };
@@ -68,6 +70,10 @@ export default function UserDashboard() {
       });
   }, [tickets, query, statusFilter, priorityFilter, sort]);
 
+  const notifications = useMemo(() => tickets
+    .flatMap((ticket) => (ticket.statusHistory || []).map((item) => ({ ...item, ticket })))
+    .sort((first, second) => new Date(second.changedAt) - new Date(first.changedAt)), [tickets]);
+
   async function createTicket(event) {
     event.preventDefault();
     setSubmitting(true);
@@ -98,12 +104,14 @@ export default function UserDashboard() {
     { id: "tickets", label: "My Tickets", icon: Ticket, count: tickets.length },
     { id: "new", label: "New Ticket", icon: Plus },
     { id: "profile", label: "Profile", icon: UserRound },
+    { id: "notifications", label: "Notifications", icon: Bell, count: notifications.length },
   ];
 
   const pageCopy = {
     tickets: ["My Tickets", "Track and manage all your support requests."],
     new: ["Raise a New Ticket", "Tell us what went wrong and our support team will take it from here."],
     profile: ["My Profile", "Review the account attached to your support requests."],
+    notifications: ["Notifications", "A simple timeline of changes across your support requests."],
   };
 
   return (
@@ -118,8 +126,7 @@ export default function UserDashboard() {
       }}
       notificationCount={counts.pending + counts.progress}
       onNotificationClick={() => {
-        setActiveView("tickets");
-        setStatusFilter("all");
+        setActiveView("notifications");
       }}
       headerAction={activeView === "tickets" ? (
         <button className="btn btn-primary min-h-11 rounded-xl px-5 shadow-lg shadow-blue-200" onClick={() => setActiveView("new")}>
@@ -212,6 +219,27 @@ export default function UserDashboard() {
             <div className="rounded-xl bg-slate-50 p-4"><p className="detail-label">Total requests</p><p className="mt-1 text-2xl font-bold text-slate-900">{tickets.length}</p></div>
             <div className="rounded-xl bg-slate-50 p-4"><p className="detail-label">Resolved requests</p><p className="mt-1 text-2xl font-bold text-slate-900">{counts.resolved}</p></div>
           </div>
+        </section>
+      )}
+
+      {activeView === "notifications" && (
+        <section className="page-card mx-auto max-w-4xl overflow-hidden">
+          {notifications.length === 0 ? (
+            <EmptyState title="No notifications yet" text="Ticket updates will appear here." />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {notifications.map((item, index) => (
+                <button key={`${item.ticket._id}-${item.changedAt}-${index}`} type="button" className="flex w-full items-start gap-4 p-4 text-left transition hover:bg-blue-50/40 sm:p-5" onClick={() => setSelectedTicket(item.ticket)}>
+                  <div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600"><Bell size={17} /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2"><p className="font-bold text-slate-900">{item.ticket.title}</p><StatusBadge status={item.status} /></div>
+                    <p className="mt-1 text-sm text-slate-500">{item.note || "Ticket status updated"}{item.changedBy?.name ? ` by ${item.changedBy.name}` : ""}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-slate-400">{formatRelativeDate(item.changedAt)}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
